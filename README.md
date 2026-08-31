@@ -41,8 +41,13 @@ Purpose: demonstrate the plumbing on a realistic volume, and calibrate the gener
 synthetic flow has the same shape as the real market.
 
 ### Layer 2 — labelled synthetic order flow
-An order-event generator, calibrated on Layer 1, that emits placements, amendments, cancellations and
-executions — and injects **labelled** abuse episodes (spoofing, layering, wash trades, quote stuffing).
+An order-event generator, calibrated on Layer 1, that emits placements, cancellations, executions and
+per-second book snapshots — and injects **labelled** abuse episodes: spoofing, layering, wash trades,
+collusive matched orders, quote stuffing. 391k order events, 47 labelled episodes, one hour, seed-fixed.
+
+It also contains two market makers who cancel 96% of what they send, entirely legitimately. They are
+not scenery — half the results below exist because they are in the data. Method, calibration, and an
+explicit list of what is true by construction: [docs/synthetic-data.md](docs/synthetic-data.md).
 
 This is not a shortcut around missing data. It is what surveillance vendors and consultancies actually
 do: you cannot tune alert thresholds without scenarios of known ground truth, because real abuse is
@@ -54,42 +59,68 @@ precision and recall rather than an unfalsifiable list of alerts.
 
 ---
 
-## Rules
+## Rules and results
 
-| # | Rule | Behaviour it targets | q features used |
-|---|---|---|---|
-| 1 | Order-to-trade ratio / cancellation rate | Excessive messaging; the KX surveillance whitepaper's baseline metric | `xbar`, `select ... by` |
-| 2 | Spoofing / layering | Non-bona-fide orders placed to move price, cancelled before execution | `aj` (as-of join) |
-| 3 | Wash trading / self-match | Trades with no change in beneficial ownership | self-join, grouping |
-| 4 | Quote stuffing | Message-rate bursts intended to degrade others' latency | `wj` (window join) |
+Seven rules, scored on the same grid — participant × one-minute window — against the injected labels.
+Full method and caveats in [docs/evaluation.md](docs/evaluation.md).
 
-Every rule ships with a short note on **what the threshold is and why** — thresholds are where
-surveillance actually lives, and where sitting inside an exchange for three years is worth more than
-any amount of tuning in the abstract.
+| # | Rule | Behaviour it targets | q features | Precision | Recall |
+|---|---|---|---|---|---|
+| 1a | Order-to-trade ratio, absolute threshold | Excessive messaging | `xbar`, `select ... by` | **0.074** | 0.214 |
+| 1b | Order-to-trade ratio, participant's own baseline | Excessive messaging | `cross`, `lj`, `med` | **1.000** | 0.214 |
+| 2 | Spoofing / layering | Orders placed to be seen, not filled | **`aj`** (as-of join) | 0.308 | 0.545 |
+| 3a | Self-match | Trades with no change in beneficial ownership | `select ... where` | 1.000 | 1.000 |
+| 3b | Reciprocal pair (matched orders) | The same, through a second account | `ij`, self-join on flow | 1.000 | 0.714 |
+| 3 | 3a ∪ 3b | The wash family | — | 1.000 | 0.833 |
+| 4 | Quote stuffing | Message bursts that degrade others' latency | **`wj1`** (window join) | 0.750 | 1.000 |
+
+**The line worth reading is 1a → 1b.** Same rule, same recall, 75 false positives down to zero — and
+the change was not to the threshold, it was to the question. v1 asks whether a participant's
+cancellation rate is high, which for a market maker is permanently yes; every one of its 75 false
+positives is one of the two market makers in the data. v2 asks whether their message rate is abnormal
+*for them*. Without labelled ground truth these are two plausible queries and there is nothing to
+choose between them — which is the entire argument for Layer 2.
+
+Two other results are worth stating because they are negative:
+
+- **Rule 1 cannot see spoofing at any threshold** (recall 0.00 on spoofing and layering, 1.00 on
+  stuffing). A spoofer sending four messages a minute is invisible to a rate metric. Rule 2 exists as
+  a different instrument, not a better number.
+- **Neither wash rule works alone.** 3a cannot see a second account; 3b cannot see self-matching. Rules
+  belong to suites, and the suite is what should be scored.
+
+Each rule ships with a note on **what its threshold is, why, and where it fails**:
+[rule 1](docs/rule1-order-to-trade-ratio.md) · [rule 2](docs/rule2-spoofing-layering.md) ·
+[rule 3](docs/rule3-wash-trading.md) · [rule 4](docs/rule4-quote-stuffing.md).
 
 ---
 
 ## Layout
 
 ```
-q/       detection rules and the loader
-tools/   data preparation and the synthetic order-flow generator
-data/    raw/ is gitignored; fetch instructions below
-docs/    notes per rule: definition, threshold rationale, evaluation
+q/       01 real-tape baseline · 02 loader + evaluation harness · 03-06 rules · 07 scoring
+tools/   prep_trades.py (Layer 1) · gen_orders.py (Layer 2) · eval_reference.py (cross-check)
+data/    gitignored; regenerate with the commands below
+docs/    one note per rule, plus the synthetic-data and evaluation methodology
 ```
+
+---
 
 ## Reproducing
 
 ```bash
-# 1. Fetch one day of Binance USDⓈ-M futures trades (public, no auth)
+# Layer 1 — one day of real Binance USDⓈ-M futures trades (public, no auth)
 curl -O https://data.binance.vision/data/futures/um/daily/trades/BTCUSDT/BTCUSDT-trades-2026-08-25.zip
 unzip BTCUSDT-trades-2026-08-25.zip -d data/raw/
-
-# 2. Convert to a q-friendly CSV
 python3 tools/prep_trades.py data/raw/BTCUSDT-trades-2026-08-25.csv data/work/trades.csv
-
-# 3. Load and build the per-minute baseline
 rlwrap q q/01_load_and_bars.q
+
+# Layer 2 — labelled synthetic order flow, calibrated on the hour above
+python3 tools/gen_orders.py --seed 42
+
+# Layer 3 — the rules and their evaluation
+rlwrap q q/run_all.q
+python3 tools/eval_reference.py    # same metrics, computed independently
 ```
 
 kdb+ Personal Edition is free: https://code.kx.com/q/learn/install/
@@ -98,4 +129,9 @@ kdb+ Personal Edition is free: https://code.kx.com/q/learn/install/
 
 ## Status
 
-Layer 1 complete. Layers 2 and 3 in progress.
+Layers 1–3 written. Rules, evaluation harness and per-rule notes complete.
+
+⚠️ **The q in `q/02`–`q/07` has not yet been executed.** It was written on a machine without kdb+
+installed. The figures in this README and in `docs/` come from `tools/eval_reference.py`, which
+implements the same rules and the same scoring in Python; they are expected to match, and confirming
+that with `q q/run_all.q` is the next task. Treat the q as unverified until then.
