@@ -36,6 +36,12 @@ bars:select
   by minute: 0D00:01 xbar time
   from trades
 
+/ ⚠️ 关键一步：qSQL 里只要写了 by，出来的就是 keyed table（主键表），
+/   而 keyed table 在 q 里本质是「字典」（type 99），不是普通表（type 98）。
+/   字典用 ` 索引是「查键」，不是「取列」，所以 bars`nTrades 会报 type error。
+/   0! 把主键降回普通列，之后一切按普通表处理。
+bars:0!bars
+
 show 10#bars
 
 / ---------- 指标 1：主动买卖失衡 ----------
