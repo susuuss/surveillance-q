@@ -4,7 +4,13 @@
 
 I spend my days doing trade surveillance at a crypto derivatives exchange — contract mechanics,
 mark price, risk limits, liquidation, and market manipulation investigation, including the EU MiCA
-rollout. This repository is that work expressed in q.
+rollout. The problem is therefore one I know from the inside; this repository is my own attempt at
+it, rebuilt from scratch.
+
+**No employer material is used here.** Every figure comes from public Binance market data or from the
+synthetic generator in `tools/`. The four scenarios are the standard published ones — order-to-trade
+ratio, spoofing/layering, wash trading, quote stuffing; no internal data, thresholds or rule logic
+appears anywhere in this repository.
 
 ---
 
@@ -131,7 +137,10 @@ kdb+ Personal Edition is free: https://code.kx.com/q/learn/install/
 
 Layers 1–3 written. Rules, evaluation harness and per-rule notes complete.
 
-⚠️ **The q in `q/02`–`q/07` has not yet been executed.** It was written on a machine without kdb+
-installed. The figures in this README and in `docs/` come from `tools/eval_reference.py`, which
-implements the same rules and the same scoring in Python; they are expected to match, and confirming
-that with `q q/run_all.q` is the next task. Treat the q as unverified until then.
+✅ **`q q/run_all.q` runs end to end on kdb+ 5.0** (`.z.K` 5f, 2026.07.23 build). Its output matches
+`tools/eval_reference.py` — which implements the same rules and the same scoring independently in
+Python — to every digit in the table above, including the finding that all 75 of rule 1a's false
+positives are the two market makers (MM01 38, MM02 37).
+
+Two q reserved-word collisions were fixed to get there: `mins` (running minimum) and `ss` (string
+search) had been used as a variable and a function parameter.
