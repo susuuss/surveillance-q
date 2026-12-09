@@ -31,9 +31,9 @@ show select nCells:count i by scenario from truth
 / 只在「有消息的格子」上算指标，等于把「安静」当成不存在，
 / 「相对自己基线」这类规则会被幸存者偏差骗过去。
 parts:asc distinct orders`participant
-mins:asc distinct W xbar orders`time
-grid:flip `participant`win!flip parts cross mins
-show "评估宇宙 = ", (string count parts), " 参与者 x ", (string count mins), " 分钟 = ", (string count grid), " 格"
+wins:asc distinct W xbar orders`time
+grid:flip `participant`win!flip parts cross wins
+show "评估宇宙 = ", (string count parts), " 参与者 x ", (string count wins), " 分钟 = ", (string count grid), " 格"
 
 / ---------- 打分 ----------
 / 把告警表和真值表都压成 (参与者;分钟) 的集合，剩下的就是 inter / except

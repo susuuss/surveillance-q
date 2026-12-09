@@ -18,7 +18,7 @@ target:`R1a`R1b`R2`R3a`R3b`R3`R4 ! (
     `wash`wash_collusive;                      / 3a+3b 合起来才声明整个 wash 家族
     enlist `stuffing)
 
-truthFor:{[ss] distinct select participant, win from truth where scenario in ss}
+truthFor:{[scs] distinct select participant, win from truth where scenario in scs}
 
 report:raze {[nm] enlist score[nm; alerts nm; truthFor target nm]} each key alerts
 
@@ -36,7 +36,7 @@ recallOf:{[nm;s]
 scen:asc exec distinct scenario from truth
 mx:flip ((enlist `scenario)!enlist scen)
       , ((enlist `nTruth)!enlist {count distinct select participant, win from truth where scenario=x} each scen)
-      , (key alerts)!{[nm;ss] recallOf[nm;] each ss}[;scen] each key alerts
+      , (key alerts)!{[nm;scs] recallOf[nm;] each scs}[;scen] each key alerts
 
 / 注意：矩阵对每条规则×每个剧本都算，包括它没声明要抓的那些。
 / 那些格子是「顺带命中」，不计入上面的汇总表，但值得看一眼——
