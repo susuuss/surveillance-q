@@ -1,6 +1,6 @@
 # Rule 1 — Order-to-trade ratio and cancellation rate
 
-**File:** `q/03_rule1_otr.q` · **Targets:** `spoofing`, `layering`, `stuffing`
+**File:** `q/03-rule1-otr.q` · **Targets:** `spoofing`, `layering`, `stuffing`
 
 ## What it measures
 

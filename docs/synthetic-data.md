@@ -60,7 +60,7 @@ Stated plainly, because it is the first thing a reviewer should ask:
   hour, against 292k real trades in the same hour. The object of study is order events, not volume.
 - **One actor per scenario.** Participant identity is therefore a perfect predictor of scenario for an
   observer who peeks. Nothing in `q/` reads `participant` against the label set; the evaluation in
-  `q/07_evaluate.q` is the only place labels are touched.
+  `q/07-evaluate.q` is the only place labels are touched.
 
 ## Determinism
 

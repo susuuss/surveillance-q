@@ -1,6 +1,6 @@
 # Rule 2 — Spoofing and layering
 
-**File:** `q/04_rule2_spoofing.q` · **Targets:** `spoofing`, `layering` · **q feature:** `aj`
+**File:** `q/04-rule2-spoofing.q` · **Targets:** `spoofing`, `layering` · **q feature:** `aj`
 
 ## The behaviour
 

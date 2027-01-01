@@ -1,6 +1,6 @@
 # Rule 3 — Wash trading and matched orders
 
-**File:** `q/05_rule3_wash.q` · **Targets:** `wash` (3a), `wash_collusive` (3b)
+**File:** `q/05-rule3-wash.q` · **Targets:** `wash` (3a), `wash_collusive` (3b)
 
 Trades that transfer no beneficial ownership. Used to manufacture volume, to paint a price, or to
 generate the appearance of interest. In crypto this is the resident pathology of the industry rather

@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Layer 3 的参考实现：用 Python 重跑 q/03..07 的同一套规则和同一套评估。
+"""Reference implementation of Layer 3: the same rules and the same evaluation
+as q/03..07, re-run in Python.
 
-存在的理由有两个，都不是「Python 比 q 好写」：
-  1. **回归基准**。规则改了以后，q 的输出和这份的输出应当一致；不一致就是有人写错了。
-  2. **可核对**。README/docs 里引用的 precision/recall 必须有人能在没有 kdb+ 的机器上复算。
+There are two reasons it exists, and neither is "Python is nicer than q":
+  1. Regression baseline. After a rule changes, the q output and this output
+     should agree; a disagreement means one of them is wrong.
+  2. Checkability. The precision/recall figures quoted in README/docs have to be
+     reproducible by someone on a machine without a kdb+ licence.
 
-⚠️ 这份是参考，不是产品。产品是 q/。两边的阈值必须手工保持同步——
-   任何一边改了阈值而另一边没改，下面的对拍就会失败，这是有意的设计。
+This is the reference, not the product. The product is q/. Thresholds on the two
+sides must be kept in sync by hand — if either side changes a threshold and the
+other does not, the comparison below fails, which is the intended design.
 
-跑法：python3 tools/eval_reference.py
+Run: python3 tools/eval_reference.py
 """
 
 import bisect
@@ -64,7 +68,7 @@ def main():
     new, cxl, filled, fills, cell, sec, book, execs, truth = load()
     keys = {s: sorted(d) for s, d in book.items()}
 
-    def depth(side, t):                      # q 里的 aj[`side`time; ...]
+    def depth(side, t):                      # the aj[`side`time; ...] from the q
         k = keys[side]
         i = bisect.bisect_right(k, t.replace(microsecond=0)) - 1
         return book[side][k[i]] if i >= 0 else 0.0
@@ -80,12 +84,12 @@ def main():
 
     parts = sorted({p for p, _ in cell})
     mins = sorted({m for _, m in cell})
-    grid = [(p, m) for p in parts for m in mins]        # 评估宇宙，含 0 消息的格子
+    grid = [(p, m) for p in parts for m in mins]        # evaluation universe, including zero-message cells
     msg = {k: sum(cell[k].values()) for k in grid}
     med_msg = {p: statistics.median([msg[(p, m)] for m in mins]) for p in parts}
 
     A = {}
-    # --- R1 撤单率 / OTR -------------------------------------------------
+    # --- R1 cancellation rate / OTR -------------------------------------------------
     A["R1a"] = {k for k in grid
                 if cell[k]["N"] >= 100
                 and cell[k]["N"] / max(1, cell[k]["F"]) > 20
@@ -152,24 +156,24 @@ def main():
               "R3b": ["wash_collusive"],
               "R3":  ["wash", "wash_collusive"],
               "R4":  ["stuffing"]}
-    names = {"R1a": "撤单率/OTR · 绝对阈值", "R1b": "撤单率/OTR · 自身基线",
-             "R2": "spoofing / layering", "R3a": "自成交", "R3b": "对敲", "R3": "自成交 + 对敲",
-             "R4": "报价轰炸"}
+    names = {"R1a": "OTR/cancel rate · absolute", "R1b": "OTR/cancel rate · baseline",
+             "R2": "spoofing / layering", "R3a": "self-match", "R3b": "matched orders",
+             "R3": "self-match + matched orders", "R4": "quote stuffing"}
 
-    print(f"评估宇宙 = {len(parts)} 参与者 × {len(mins)} 分钟 = {len(grid)} 格")
-    print(f"真值格子 = {dict(sorted((k, len(v)) for k, v in truth.items()))}\n")
-    print(f"{'规则':6}{'目标':26}{'TP':>4}{'FP':>5}{'FN':>4}{'precision':>11}{'recall':>9}{'F1':>8}")
+    print(f"evaluation universe = {len(parts)} participants x {len(mins)} minutes = {len(grid)} cells")
+    print(f"ground-truth cells = {dict(sorted((k, len(v)) for k, v in truth.items()))}\n")
+    print(f"{'rule':6}{'targets':30}{'TP':>4}{'FP':>5}{'FN':>4}{'precision':>11}{'recall':>9}{'F1':>8}")
     for k, al in A.items():
         T = set().union(*[truth[s] for s in target[k]])
         tp, fp, fn = len(al & T), len(al - T), len(T - al)
         pr = tp / (tp + fp) if tp + fp else float("nan")
         rc = tp / (tp + fn) if tp + fn else float("nan")
         f1 = 2 * pr * rc / (pr + rc) if pr + rc else 0.0
-        print(f"{k:6}{names[k]:26}{tp:4}{fp:5}{fn:4}{pr:11.3f}{rc:9.3f}{f1:8.3f}")
+        print(f"{k:6}{names[k]:30}{tp:4}{fp:5}{fn:4}{pr:11.3f}{rc:9.3f}{f1:8.3f}")
 
     scen = sorted(truth)
-    print(f"\n逐剧本 recall（* = 该规则声明要抓的剧本）")
-    print(f"{'剧本':18}{'真值':>5}  " + "".join(f"{k:>9}" for k in A))
+    print(f"\nper-scenario recall (* = a scenario this rule declares it targets)")
+    print(f"{'scenario':18}{'truth':>5}  " + "".join(f"{k:>9}" for k in A))
     for s in scen:
         row = f"{s:18}{len(truth[s]):5}  "
         for k, al in A.items():
@@ -178,11 +182,11 @@ def main():
             row += f"{r:8.2f}{mark}"
         print(row)
 
-    print("\n假阳性来源（前 4）")
+    print("\nfalse-positive sources (top 4)")
     for k, al in A.items():
         T = set().union(*[truth[s] for s in target[k]])
         c = Counter(p for p, _ in al - T)
-        print(f"  {k:5} {dict(c.most_common(4)) if c else '无'}")
+        print(f"  {k:5} {dict(c.most_common(4)) if c else 'none'}")
 
 
 if __name__ == "__main__":

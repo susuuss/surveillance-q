@@ -1,6 +1,6 @@
 # Rule 4 — Quote stuffing
 
-**File:** `q/06_rule4_stuffing.q` · **Targets:** `stuffing` · **q feature:** `wj1`
+**File:** `q/06-rule4-stuffing.q` · **Targets:** `stuffing` · **q feature:** `wj1`
 
 ## The behaviour
 

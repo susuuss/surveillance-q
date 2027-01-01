@@ -1,6 +1,6 @@
 # Layer 3 — Evaluation
 
-**File:** `q/07_evaluate.q`
+**File:** `q/07-evaluate.q`
 
 ## The unit of evaluation
 
@@ -12,7 +12,7 @@ comparison between them is not meaningful. A participant-minute is the coarsest 
 matches how an alert is actually triaged: an analyst opens a name and a time, not an order ID.
 
 Ground truth is derived the same way. Each labelled episode in `labels.csv` carries a participant and
-a time span; `q/02_load_orders.q` expands it into the minutes it touches.
+a time span; `q/02-load-orders.q` expands it into the minutes it touches.
 
 ## The universe includes silence
 
@@ -51,7 +51,7 @@ Recall by scenario (`*` marks the rule's declared target):
 | wash_collusive | 14 | 0.00 | 0.00 | 0.00 | 0.00 | **0.71*** | **0.71*** | 0.00 |
 | stuffing | 6 | 1.00* | 1.00* | 0.00 | 0.00 | 0.00 | 0.00 | **1.00*** |
 
-Every rule declares what it is trying to catch, in `target` in `q/07_evaluate.q`. Scoring rule 4
+Every rule declares what it is trying to catch, in `target` in `q/07-evaluate.q`. Scoring rule 4
 against wash truth would produce recall 0.00 and mean nothing; the declaration is what makes the
 summary table honest.
 
@@ -86,7 +86,7 @@ for the list.
 
 ```bash
 python3 tools/gen_orders.py --seed 42     # regenerate Layer 2 exactly
-rlwrap q q/run_all.q                      # the rules and this evaluation, in q
+rlwrap q q/run-all.q                      # the rules and this evaluation, in q
 python3 tools/eval_reference.py           # independent recomputation of the same metrics
 ```
 

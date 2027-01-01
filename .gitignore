@@ -4,3 +4,5 @@ data/work/
 *.csv
 
 .DS_Store
+__pycache__/
+*.pyc

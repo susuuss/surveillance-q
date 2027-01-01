@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""把 Binance 公开逐笔成交转成 q 友好的 CSV。
+"""Convert Binance public tick trades into a q-friendly CSV.
 
-原始列: id,price,qty,quote_qty,time,is_buyer_maker
-  time            毫秒时间戳
-  is_buyer_maker  true = 买方是挂单方 → 这笔是"主动卖"
-                  false = 卖方是挂单方 → 这笔是"主动买"
+Source columns: id,price,qty,quote_qty,time,is_buyer_maker
+  time            millisecond timestamp
+  is_buyer_maker  true  = the buyer was the maker -> this trade is an aggressive sell
+                  false = the seller was the maker -> this trade is an aggressive buy
 
-输出列: time,price,qty,notional,side
-  time  q 原生 timestamp 字面量 2026.08.25D12:00:00.206，用 "P" 读
-  side  B = 主动买 (aggressor buy), S = 主动卖
+Output columns: time,price,qty,notional,side
+  time  native q timestamp literal 2026.08.25D12:00:00.206, read with "P"
+  side  B = aggressor buy, S = aggressor sell
 """
 import csv, sys, datetime as dt
 
@@ -35,4 +35,4 @@ if __name__ == "__main__":
     src, dst = sys.argv[1], sys.argv[2]
     s = int(sys.argv[3]) if len(sys.argv) > 3 else None
     e = int(sys.argv[4]) if len(sys.argv) > 4 else None
-    print(f"{convert(src, dst, s, e):,} 行 -> {dst}")
+    print(f"{convert(src, dst, s, e):,} rows -> {dst}")

@@ -119,13 +119,13 @@ docs/    one note per rule, plus the synthetic-data and evaluation methodology
 curl -O https://data.binance.vision/data/futures/um/daily/trades/BTCUSDT/BTCUSDT-trades-2026-08-25.zip
 unzip BTCUSDT-trades-2026-08-25.zip -d data/raw/
 python3 tools/prep_trades.py data/raw/BTCUSDT-trades-2026-08-25.csv data/work/trades.csv
-rlwrap q q/01_load_and_bars.q
+rlwrap q q/01-load-and-bars.q
 
 # Layer 2 — labelled synthetic order flow, calibrated on the hour above
 python3 tools/gen_orders.py --seed 42
 
 # Layer 3 — the rules and their evaluation
-rlwrap q q/run_all.q
+rlwrap q q/run-all.q
 python3 tools/eval_reference.py    # same metrics, computed independently
 ```
 
@@ -137,7 +137,7 @@ kdb+ Personal Edition is free: https://code.kx.com/q/learn/install/
 
 Layers 1–3 written. Rules, evaluation harness and per-rule notes complete.
 
-✅ **`q q/run_all.q` runs end to end on kdb+ 5.0** (`.z.K` 5f, 2026.07.23 build). Its output matches
+✅ **`q q/run-all.q` runs end to end on kdb+ 5.0** (`.z.K` 5f, 2026.07.23 build). Its output matches
 `tools/eval_reference.py` — which implements the same rules and the same scoring independently in
 Python — to every digit in the table above, including the finding that all 75 of rule 1a's false
 positives are the two market makers (MM01 38, MM02 37).
